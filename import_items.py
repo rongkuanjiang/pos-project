@@ -1,5 +1,7 @@
 import pandas as pd
-pd.set_option
+
+# Set the pandas display options
+pd.set_option('display.max_columns', None)
 
 # Path to the CSV file
 csv_file = 'C:/Users/Infer/Downloads/test.csv'
