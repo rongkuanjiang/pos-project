@@ -13,7 +13,9 @@ df = pd.read_csv(csv_file, encoding='ISO-8859-1')
 print(df.columns)
 
 # Create a dictionary of old column names and new column names
-column_mapping = {'Item Number': 'item_number', 'Item Name': 'name', 'Item Description': 'description', 'Regular Price':'unit_price'}
+column_mapping = {'Item Number': 'item_number', 'Item Name': 'name',
+                  'Item Description': 'description', 'Regular Price':'unit_price',
+                  'Department Name': 'category'}
 
 # Rename columns in the DataFrame using the dictionary
 df.rename(columns=column_mapping, inplace=True)
