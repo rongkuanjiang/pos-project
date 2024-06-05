@@ -1,4 +1,5 @@
 import pandas as pd
+pd.set_option
 
 # Path to the CSV file
 csv_file = 'C:/Users/Infer/Downloads/test.csv'
@@ -10,15 +11,14 @@ df = pd.read_csv(csv_file, encoding='ISO-8859-1')
 print(df.columns)
 
 # Create a dictionary of old column names and new column names
-column_mapping = {'Item Number': 'item_number', 'Item Description': 'description', 'Regular Price':'unit_price'}
+column_mapping = {'Item Number': 'item_number', 'Item Name': 'name', 'Item Description': 'description', 'Regular Price':'unit_price'}
 
 # Rename columns in the DataFrame using the dictionary
 df.rename(columns=column_mapping, inplace=True)
 
-# Rename columns in the DataFrame
-df.rename(columns=column_mapping, inplace=True)
-
 # Drop columns in the DataFrame that are not in the dictionary column_mapping
-df = df[column_mapping.keys()]
+# df = df[column_mapping.keys()]
 
+# Print out all the columns
+print(df.columns)
 
