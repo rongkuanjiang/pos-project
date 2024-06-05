@@ -1,0 +1,3 @@
+﻿"name","category","supplier_id","item_number","description","cost_price","unit_price","reorder_level","receiving_quantity","item_id","pic_filename","allow_alt_description","is_serialized","stock_type","item_type","deleted","tax_category_id","qty_per_pack","pack_name","low_sell_item_id","hsn_code"
+"Poncho","Accessories",\N,"P20240001","","100.00","100.00","1.000","1.000","1",\N,"0","0","0","0","0","0","1.000","Each","1",""
+"Bra","Women's Underwear",\N,"B20040001","","20.00","30.00","1.000","1.000","2",\N,"0","0","0","0","0","0","1.000","Each","2",""
