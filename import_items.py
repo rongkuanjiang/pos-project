@@ -15,10 +15,14 @@ print(df.columns)
 # Create a dictionary of old column names and new column names
 column_mapping = {'Item Number': 'item_number', 'Item Name': 'name',
                   'Item Description': 'description', 'Regular Price':'unit_price',
-                  'Department Name': 'category'}
+                  'Department Name': 'category', 'Qty 1':'receiving_quantity',
+                  }
 
 # Rename columns in the DataFrame using the dictionary
 df.rename(columns=column_mapping, inplace=True)
+
+# append columns
+df["supplier_id"] = ""
 
 # Drop columns in the DataFrame that are not in the dictionary column_mapping
 # df = df[column_mapping.keys()]
