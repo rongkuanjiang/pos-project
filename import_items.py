@@ -18,14 +18,18 @@ column_mapping = {'Item Number': 'item_number', 'Item Name': 'name',
                   'Department Name': 'category', 'Qty 1':'receiving_quantity',
                   }
 
+columns_to_keep = [v for k,v in column_mapping.items()]
+
+
 # Rename columns in the DataFrame using the dictionary
 df.rename(columns=column_mapping, inplace=True)
 
-# append columns
-df["supplier_id"] = ""
+
 
 # Drop columns in the DataFrame that are not in the dictionary column_mapping
-# df = df[column_mapping.keys()]
+df = df[columns_to_keep]
+# append columns
+# df["supplier_id"] = ""
 
 # Print out all the columns
 print(df.columns)
