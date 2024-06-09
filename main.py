@@ -4,28 +4,53 @@ import pandas as pd
 import requests
 import json
 
+def post_data_to_endpoint(url, headers, data_object):
+    # Send the POST request
+    response = requests.post(url, headers=headers, json=data_object)
+
+    # Check the response status code
+    if response.status_code == 200:
+        print("Data successfully posted to the HTTP endpoint.")
+    else:
+        print("Failed to post data to the HTTP endpoint.")
 # Establish a connection to the MySQL server
-connection = pymysql.connect(host='localhost',
+connection = pymysql.connect(host='192.168.1.110',
                              port=3306,
-                             user='root',
-                             password='',
+                             user='fei',
+                             password='kaka',
                              db='ospos')
+
+
+# Load the configuration file
+with open('store_config.json', 'r') as config_file:
+    config_data = json.load(config_file)
+
+# Extract the last_query_time from the configuration
+last_query_time = config_data.get('last_query_time', '')
+
+# Extract the storeNumber from the configuration
+store_number = config_data.get('storeNumber', 12)  # Default to 12 if not found
+
+new_query_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+# Update the last_query_time in the configuration file
+config_data['last_query_time'] = new_query_time
 
 try:
     # Create a cursor object
     with connection.cursor() as cursor:
         # Execute the SQL query
         cursor.execute("""
-SELECT s.sale_id, LINE, S.item_id, i.name, i.receiving_quantity * i.unit_price amount, tax_amount 
-FROM ospos_sales_items s JOIN ospos_items i ON s.item_id = i.item_id
+SELECT sl.sale_time, s.sale_id, LINE, S.item_id, i.name, i.receiving_quantity * i.unit_price amount, tax_amount 
+FROM ospos_sales sl JOIN ospos_sales_items s ON sl.sale_id = s.sale_id JOIN ospos_items i ON s.item_id = i.item_id
 JOIN 
 (select sale_id, item_id, sum(item_tax_amount) tax_amount from ospos_sales_items_taxes GROUP BY sale_id, item_id) t
 ON s.item_id = t.item_id AND s.sale_id = t.sale_id
-WHERE s.sale_id = 9 ORDER BY line asc
-""")
+WHERE sale_time >= "%s"
+""", (last_query_time,))
 
         # Fetch all the rows
         data = cursor.fetchall()
+        
 finally:
     # Close the database connection
     connection.close()
@@ -44,26 +69,24 @@ headers = {
     "x-api-key": api_key
 }
 
-# Convert the DataFrame to JSON
-json_data = df.to_json(orient="records")
-
-first_row = df.iloc[0]
-
-data_object = {
-    "data": {
-    "id": int(first_row[0]),
-    "storeNumber": 12,
-    "date": "2024-06-03",
-    "amount": float(first_row[4])
+# # Convert the DataFrame to JSON
+# json_data = df.to_json(orient="records")
+for index, row in df.iterrows():                                
+    data_object = {
+        "data": {
+        "sale_time": row[0].isoformat(),
+        "sale_id": int(row[1]),
+        "line": int(row[2]),
+        "item_id": int(row[3]),
+        "name": row[4],    
+        "amount": float(row[5]),
+        "tax_amount": float(row[6]),
+        "storeNumber": store_number
+        }
     }
-}
+    post_data_to_endpoint(url, headers, data_object)
 
-# Send the POST request
-response = requests.post(url, headers=headers, json=data_object)
-
-# Check the response status code
-if response.status_code == 200:
-    print("Data successfully posted to the HTTP endpoint.")
-else:
-    print("Failed to post data to the HTTP endpoint.")
-print(df)
+# Write the updated configuration data back to the file
+with open('store_config.json', 'w') as config_file:
+    json.dump(config_data, config_file)
+    
