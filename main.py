@@ -28,8 +28,8 @@ with open('store_config.json', 'r') as config_file:
 # Extract the last_query_time from the configuration
 last_query_time = config_data.get('last_query_time', '')
 
-# Extract the storeNumber from the configuration
-store_number = config_data.get('storeNumber', 12)  # Default to 12 if not found
+# Extract the _n from the configuration
+store_number = config_data.get('_n', 12)  # Default to 12 if not found
 
 new_query_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 # Update the last_query_time in the configuration file
@@ -40,9 +40,9 @@ try:
     with connection.cursor() as cursor:
         # Execute the SQL query
         cursor.execute("""
-SELECT sl.sale_time, s.sale_id, LINE, S.item_id, i.name, i.receiving_quantity * i.unit_price amount, tax_amount 
+SELECT sl.sale_time, s.sale_id, LINE, S.item_id, i.name, i.receiving_quantity * i.unit_price amount, coalesce(tax_amount, 0) 
 FROM ospos_sales sl JOIN ospos_sales_items s ON sl.sale_id = s.sale_id JOIN ospos_items i ON s.item_id = i.item_id
-JOIN 
+LEFT JOIN 
 (select sale_id, item_id, sum(item_tax_amount) tax_amount from ospos_sales_items_taxes GROUP BY sale_id, item_id) t
 ON s.item_id = t.item_id AND s.sale_id = t.sale_id
 WHERE sale_time >= "%s"
@@ -81,7 +81,7 @@ for index, row in df.iterrows():
         "name": row[4],    
         "amount": float(row[5]),
         "tax_amount": float(row[6]),
-        "storeNumber": store_number
+        "store_number": store_number
         }
     }
     post_data_to_endpoint(url, headers, data_object)
