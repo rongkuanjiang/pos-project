@@ -20,72 +20,69 @@ connection = pymysql.connect(host='192.168.1.110',
                              password='kaka',
                              db='ospos')
 
+def extract_data_and_post_to_endpoint():
+    # Load the configuration file
+    with open('store_config.json', 'r') as config_file:
+        config_data = json.load(config_file)
 
-# Load the configuration file
-with open('store_config.json', 'r') as config_file:
-    config_data = json.load(config_file)
+    # Extract the last_query_time from the configuration
+    last_query_time = config_data.get('last_query_time', '')
 
-# Extract the last_query_time from the configuration
-last_query_time = config_data.get('last_query_time', '')
+    # Extract the _n from the configuration
+    store_number = config_data.get('_n', 12)  # Default to 12 if not found
 
-# Extract the _n from the configuration
-store_number = config_data.get('_n', 12)  # Default to 12 if not found
+    new_query_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    # Update the last_query_time in the configuration file
+    config_data['last_query_time'] = new_query_time
 
-new_query_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-# Update the last_query_time in the configuration file
-config_data['last_query_time'] = new_query_time
+    try:
+        # Create a cursor object
+        with connection.cursor() as cursor:
+            # Execute the SQL query
+            cursor.execute("""
+    SELECT sl.sale_time, s.sale_id, LINE, S.item_id, i.name, s.quantity_purchased quantity, s.item_unit_price unit_price,  s.quantity_purchased * s.item_unit_price total_amount, coalesce(tax_amount, 0) tax
+    FROM ospos_sales sl JOIN ospos_sales_items s ON sl.sale_id = s.sale_id JOIN ospos_items i ON s.item_id = i.item_id
+    LEFT JOIN 
+    (select sale_id, item_id, sum(item_tax_amount) tax_amount from ospos_sales_items_taxes GROUP BY sale_id, item_id) t
+    ON s.item_id = t.item_id AND s.sale_id = t.sale_id
+    WHERE sale_time >= %s
+    """, (last_query_time,))
 
-try:
-    # Create a cursor object
-    with connection.cursor() as cursor:
-        # Execute the SQL query
-        cursor.execute("""
-SELECT sl.sale_time, s.sale_id, LINE, S.item_id, i.name, s.quantity_purchased quantity, s.item_unit_price unit_price,  s.quantity_purchased * s.item_unit_price total_amount, coalesce(tax_amount, 0) tax
-FROM ospos_sales sl JOIN ospos_sales_items s ON sl.sale_id = s.sale_id JOIN ospos_items i ON s.item_id = i.item_id
-LEFT JOIN 
-(select sale_id, item_id, sum(item_tax_amount) tax_amount from ospos_sales_items_taxes GROUP BY sale_id, item_id) t
-ON s.item_id = t.item_id AND s.sale_id = t.sale_id
-WHERE sale_time >= %s
-""", (last_query_time,))
+            # Fetch all the rows
+            data = cursor.fetchall()
+    finally:
+        # Close the database connection
+        connection.close()
 
-        # Fetch all the rows
-        data = cursor.fetchall()
-finally:
-    # Close the database connection
-    connection.close()
+    # Convert the data into a pandas DataFrame
+    df = pd.DataFrame(data)
 
-# Convert the data into a pandas DataFrame
-df = pd.DataFrame(data)
+    # Define the HTTP endpoint URL
+    url = "https://i0o2vpijue.execute-api.ca-central-1.amazonaws.com/prod/sales"
 
-# Define the HTTP endpoint URL
-url = "https://i0o2vpijue.execute-api.ca-central-1.amazonaws.com/prod/sales"
+    # Define the API key
+    api_key = "g0qMbyIIxSap8WpV1CuUC3yWGS3wiM2e26hOMCgP"
 
-# Define the API key
-api_key = "g0qMbyIIxSap8WpV1CuUC3yWGS3wiM2e26hOMCgP"
-
-# Set the headers
-headers = {
-    "x-api-key": api_key
-}
-
-# # Convert the DataFrame to JSON
-# json_data = df.to_json(orient="records")
-for index, row in df.iterrows():                                
-    data_object = {
-        "data": {
-        "sale_time": row[0].isoformat(),
-        "sale_id": int(row[1]),
-        "line": int(row[2]),
-        "item_id": int(row[3]),
-        "name": row[4],    
-        "amount": float(row[5]),
-        "tax_amount": float(row[6]),
-        "store_number": store_number
-        }
+    # Set the headers
+    headers = {
+        "x-api-key": api_key
     }
-    post_data_to_endpoint(url, headers, data_object)
 
-# Write the updated configuration data back to the file
-with open('store_config.json', 'w') as config_file:
-    json.dump(config_data, config_file)
-    
+    for index, row in df.iterrows():                                  
+        data_object = {
+            "data": {
+            "sale_time": row[0].isoformat(),
+            "sale_id": int(row[1]),
+            "line": int(row[2]),
+            "item_id": int(row[3]),
+            "name": row[4],    
+            "amount": float(row[5]),
+            "tax_amount": float(row[6]),
+            "store_number": store_number
+            }
+        }
+        post_data_to_endpoint(url, headers, data_object)
+
+    # Write the updated configuration data back to the file
+    with open('store_config.json', 'w') as config_file:
+        json.dump(config_data, config_file)
