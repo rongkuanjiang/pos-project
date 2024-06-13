@@ -3,6 +3,8 @@ import pymysql
 import pandas as pd
 import requests
 import json
+import schedule
+import time
 
 def post_data_to_endpoint(url, headers, data_object):
     # Send the POST request
@@ -13,14 +15,15 @@ def post_data_to_endpoint(url, headers, data_object):
         print("Data successfully posted to the HTTP endpoint.")
     else:
         print("Failed to post data to the HTTP endpoint.")
-# Establish a connection to the MySQL server
-connection = pymysql.connect(host='192.168.1.110',
+
+def extract_data_and_post_to_endpoint():
+    # Establish a connection to the MySQL server
+    connection = pymysql.connect(host='192.168.1.110',
                              port=3306,
                              user='fei',
                              password='kaka',
                              db='ospos')
 
-def extract_data_and_post_to_endpoint():
     # Load the configuration file
     with open('store_config.json', 'r') as config_file:
         config_data = json.load(config_file)
@@ -86,3 +89,14 @@ def extract_data_and_post_to_endpoint():
     # Write the updated configuration data back to the file
     with open('store_config.json', 'w') as config_file:
         json.dump(config_data, config_file)
+
+def job():
+    extract_data_and_post_to_endpoint()
+
+# Schedule the job to run every 5 minutes
+schedule.every(5).minutes.do(job)
+
+# Run the scheduled jobs indefinitely
+while True:
+    schedule.run_pending()
+    time.sleep(1)
