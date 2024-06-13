@@ -40,17 +40,16 @@ try:
     with connection.cursor() as cursor:
         # Execute the SQL query
         cursor.execute("""
-SELECT sl.sale_time, s.sale_id, LINE, S.item_id, i.name, i.receiving_quantity * i.unit_price amount, coalesce(tax_amount, 0) 
+SELECT sl.sale_time, s.sale_id, LINE, S.item_id, i.name, s.quantity_purchased quantity, s.item_unit_price unit_price,  s.quantity_purchased * s.item_unit_price total_amount, coalesce(tax_amount, 0) tax
 FROM ospos_sales sl JOIN ospos_sales_items s ON sl.sale_id = s.sale_id JOIN ospos_items i ON s.item_id = i.item_id
 LEFT JOIN 
 (select sale_id, item_id, sum(item_tax_amount) tax_amount from ospos_sales_items_taxes GROUP BY sale_id, item_id) t
 ON s.item_id = t.item_id AND s.sale_id = t.sale_id
-WHERE sale_time >= "%s"
+WHERE sale_time >= %s
 """, (last_query_time,))
 
         # Fetch all the rows
         data = cursor.fetchall()
-        
 finally:
     # Close the database connection
     connection.close()
