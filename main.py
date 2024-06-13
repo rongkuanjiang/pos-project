@@ -17,6 +17,7 @@ def post_data_to_endpoint(url, headers, data_object):
         print("Failed to post data to the HTTP endpoint.")
 
 def extract_data_and_post_to_endpoint():
+    print('connecting to database')
     # Establish a connection to the MySQL server
     connection = pymysql.connect(host='192.168.1.110',
                              port=3306,
@@ -30,6 +31,7 @@ def extract_data_and_post_to_endpoint():
 
     # Extract the last_query_time from the configuration
     last_query_time = config_data.get('last_query_time', '')
+    print('last_query_time:', last_query_time)
 
     # Extract the _n from the configuration
     store_number = config_data.get('_n', 12)  # Default to 12 if not found
@@ -59,6 +61,7 @@ def extract_data_and_post_to_endpoint():
 
     # Convert the data into a pandas DataFrame
     df = pd.DataFrame(data)
+    print('number of records:', len(df.index))
 
     # Define the HTTP endpoint URL
     url = "https://i0o2vpijue.execute-api.ca-central-1.amazonaws.com/prod/sales"
@@ -94,7 +97,7 @@ def job():
     extract_data_and_post_to_endpoint()
 
 # Schedule the job to run every 5 minutes
-schedule.every(5).minutes.do(job)
+schedule.every(1).minutes.do(job)
 
 # Run the scheduled jobs indefinitely
 while True:
