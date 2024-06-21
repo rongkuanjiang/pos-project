@@ -7,6 +7,12 @@ import schedule
 import time
 import configparser
 
+import logging
+
+# Set up logging
+logging.basicConfig(filename='service.log', level=logging.INFO)
+
+
 # Writing to the config file
 config = configparser.ConfigParser()
 
@@ -34,7 +40,7 @@ def post_data_to_endpoint(url, headers, data_object):
 
 
 def extract_data_and_post_to_endpoint():
-    print("connecting to database")
+    logging.info("connecting to database")
     # Establish a connection to the MySQL server
     connection = pymysql.connect(
         host=db_host, port=db_port, user=db_user, password=db_password, db="ospos"
@@ -46,7 +52,7 @@ def extract_data_and_post_to_endpoint():
 
     # Extract the last_query_time from the configuration
     last_query_time = config_data.get("last_query_time", "")
-    print("last_query_time:", last_query_time)
+    logging.info("last_query_time:", last_query_time)
 
     # Extract the _n from the configuration
     store_number = config_data.get("_n", 12)  # Default to 12 if not found
@@ -79,7 +85,7 @@ def extract_data_and_post_to_endpoint():
 
     # Convert the data into a pandas DataFrame
     df = pd.DataFrame(data)
-    print("number of records:", len(df.index))
+    logging.info("number of records:", len(df.index))
 
     # Set the headers
     headers = {"x-api-key": api_key}
@@ -107,10 +113,10 @@ def extract_data_and_post_to_endpoint():
 def job():
     extract_data_and_post_to_endpoint()
 
-# Schedule the job to run every 5 minutes
-schedule.every(1).minutes.do(job)
+# # Schedule the job to run every 5 minutes
+# schedule.every(1).minutes.do(job)
 
-# Run the scheduled jobs indefinitely
-while True:
-    schedule.run_pending()
-    time.sleep(1)
+# # Run the scheduled jobs indefinitely
+# while True:
+#     schedule.run_pending()
+#     time.sleep(1)

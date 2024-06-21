@@ -5,13 +5,14 @@ import servicemanager
 import socket
 import sys
 import os
+import time
 
-from main import extract_data_and_post_to_endpoint
+from main import job
 
 
 class MyService(win32serviceutil.ServiceFramework):
-    _svc_name_ = "MyService"
-    _svc_display_name_ = "My Service"
+    _svc_name_ = "SalesUploadService"
+    _svc_display_name_ = "Chemin de Moda POS Sales Upload Service"
 
     def __init__(self, args):
         win32serviceutil.ServiceFramework.__init__(self, args)
@@ -32,8 +33,9 @@ class MyService(win32serviceutil.ServiceFramework):
 
     def main(self):
         # Your logic here
-        extract_data_and_post_to_endpoint()
+        #extract_data_and_post_to_endpoint()
         # os.system('python main.py')
+        job()
 
 
 if __name__ == "__main__":
