@@ -3,11 +3,11 @@ import pymysql
 import pandas as pd
 import requests
 import json
-import schedule
-import time
 import configparser
 
 import logging
+import os
+import time
 
 # Set up logging
 logging.basicConfig(filename='service.log', level=logging.INFO)
@@ -17,7 +17,11 @@ logging.basicConfig(filename='service.log', level=logging.INFO)
 config = configparser.ConfigParser()
 
 # Reading from the config file
-config.read('config.ini')
+# Get the full path of the config.ini file in the same folder as the script
+config_file_path = os.path.join(os.path.dirname(__file__), 'config.ini')
+
+# Reading from the config file
+config.read(config_file_path)
 
 db_host = config.get('DATABASE', 'Host')
 db_port = int(config.get('DATABASE', 'Port'))
@@ -47,7 +51,8 @@ def extract_data_and_post_to_endpoint():
     )
 
     # Load the configuration file
-    with open("store_config.json", "r") as config_file:
+    # Load the configuration file
+    with open(os.path.join(os.path.dirname(__file__), 'store_config.json'), "r") as config_file:
         config_data = json.load(config_file)
 
     # Extract the last_query_time from the configuration
@@ -106,17 +111,9 @@ def extract_data_and_post_to_endpoint():
         post_data_to_endpoint(api_url, headers, data_object)
 
     # Write the updated configuration data back to the file
-    with open("store_config.json", "w") as config_file:
+    with open(os.path.join(os.path.dirname(__file__), 'store_config.json'), "w") as config_file:
         json.dump(config_data, config_file)
 
 
 def job():
-    extract_data_and_post_to_endpoint()
-
-# # Schedule the job to run every 5 minutes
-# schedule.every(1).minutes.do(job)
-
-# # Run the scheduled jobs indefinitely
-# while True:
-#     schedule.run_pending()
-#     time.sleep(1)
+        extract_data_and_post_to_endpoint()
