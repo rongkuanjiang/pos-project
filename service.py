@@ -43,8 +43,10 @@ class MyService(win32serviceutil.ServiceFramework):
 
             # Wait for 1 minute before running again
             job()
-            time.sleep(60)        
-
+            for i in range(60):
+                if self.stop_command_received:
+                    break
+                time.sleep(1)
 
 if __name__ == "__main__":
     if len(sys.argv) == 1:
